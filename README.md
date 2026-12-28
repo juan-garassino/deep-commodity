@@ -1,74 +1,48 @@
-# Data analysis
-- Document here the project: deepCommodity
-- Description: Project Description
-- Data Source:
-- Type of analysis:
+# deepCommodity
 
-Please document the project the better you can.
+An agentic quant trader. Claude Code is the agent: scheduled headless sessions ("routines") read state from markdown logs, call small Python tools that fetch data and place orders, and write their results back. The language model generates the trade ideas; code enforces the risk limits.
 
-# Startup the project
+It trades crypto (Binance) and US equities (Alpaca, paper only). The default mode is paper. Going live takes four separate switches, all enforced in code, and a hard ceiling on the account size.
 
-The initial setup.
+## How it decides
 
-Create virtualenv and install the project:
-```bash
-sudo apt-get install virtualenv python-pip python-dev
-deactivate; virtualenv ~/venv ; source ~/venv/bin/activate ;\
-    pip install pip -U; pip install -r requirements.txt
-```
+Every few hours the decision routine reads six signal streams (news, insider buys, 8-K filings, earnings, on-chain volume, cross-asset correlation, plus Fed-funds pricing), identifies active themes, and may open positions in three buckets:
 
-Unittest test:
-```bash
-make clean install test
-```
+- **Anchor**: a fixed list of large names. Needs forecast confidence of at least 0.55.
+- **Theme**: second-order beneficiaries of a theme backed by at least two different kinds of evidence.
+- **Hidden gem**: a small-cap scan, with a written thesis citing news.
 
-Check for deepCommodity in gitlab.com/{group}.
-If your project is not set please add it:
+At most three new positions a day. A separate routine manages open positions and can only close or trim.
 
-- Create a new project on `gitlab.com/{group}/deepCommodity`
-- Then populate it:
+## Safety
+
+Every order goes through one function, `deepCommodity/guardrails/preflight.py`, which checks the halt switch, a fresh broker snapshot and all position, sector, leverage, cash and daily limits. It fails closed: if the broker cannot report state, the order is blocked.
+
+Stop everything: `touch KILL_SWITCH` locally, or set `DC_HALT=true` in the routine environment.
+
+## Quick start
 
 ```bash
-##   e.g. if group is "{group}" and project_name is "deepCommodity"
-git remote add origin git@github.com:{group}/deepCommodity.git
-git push -u origin master
-git push -u origin --tags
+python3 -m pip install -r requirements.txt
+cp .env.sample .env            # fill in paper keys; TRADING_MODE defaults to paper
+make dc-test                   # full test suite, all brokers mocked
+python tools/fetch_history.py --symbols BTC,ETH,SOL --asset-class crypto --interval 1d --days 2000
+python tools/backtest.py --bars-dir data/bars/
 ```
 
-Functionnal test with a script:
+## Research tools
 
-```bash
-cd
-mkdir tmp
-cd tmp
-deepCommodity-run
-```
+- `tools/backtest.py`: replays bars through a forecaster and the live risk gates.
+- `tools/backtest_portfolios.py`: compares the named risk portfolios in `deepCommodity/portfolio/portfolios.yaml` (cross-sectional momentum, funding carry, directional), with costs.
+- `tools/eval_contextual.py`: SHIP / NO-SHIP gate for the macro-contextual forecaster.
+- `tools/eval_blend_policy.py`: SHIP / NO-SHIP gate for a learned weekly allocation across the named portfolios. Shadow only: it writes a report and never touches a broker.
 
-# Install
+## Where to read next
 
-Go to `https://github.com/{group}/deepCommodity` to see the project, manage issues,
-setup you ssh public key, ...
+- `CLAUDE.md`: layout, every tool, the routines, the hard rules, going live.
+- `AGENTIC-QUANT.md`: why it is built this way.
+- `AGENT-INSTRUCTIONS.md`: the contract the routines follow.
+- `PROJECT-TRADING-PLAN.md`: phases and targets.
+- `deploy/README.md`: running the routines on a VPS.
 
-Create a python3 virtualenv and activate it:
-
-```bash
-sudo apt-get install virtualenv python-pip python-dev
-deactivate; virtualenv -ppython3 ~/venv ; source ~/venv/bin/activate
-```
-
-Clone the project and install it:
-
-```bash
-git clone git@github.com:{group}/deepCommodity.git
-cd deepCommodity
-pip install -r requirements.txt
-make clean install test                # install and test
-```
-Functionnal test with a script:
-
-```bash
-cd
-mkdir tmp
-cd tmp
-deepCommodity-run
-```
+This is a personal research project, not financial advice.

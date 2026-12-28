@@ -22,7 +22,9 @@ DD_WINDOW = 90        # the ladder de-risks on the trailing-90d drawdown, then r
 
 
 def run(price_w: pd.DataFrame, carry_w: pd.DataFrame, rets: pd.DataFrame,
-        funding: pd.DataFrame, cfg: PortfolioCfg, costs: Costs) -> dict:
+        funding: pd.DataFrame, cfg: PortfolioCfg, costs: Costs,
+        return_series: bool = False) -> dict:
+    """``return_series`` adds ``daily_returns`` (net, indexed by date) to the result."""
     idx = rets.index
     cols = rets.columns
     pw = price_w.reindex(idx).reindex(columns=cols).fillna(0.0).to_numpy()
@@ -60,8 +62,11 @@ def run(price_w: pd.DataFrame, carry_w: pd.DataFrame, rets: pd.DataFrame,
         curve.append(equity); gross_log.append(gross); net_log.append(float(p.sum()))
         prev_p, prev_c = p, c
 
-    return _metrics(np.array(rets_hist), np.array(curve), np.array(gross_log),
-                    np.array(net_log), carry_pnl_sum, cfg.name)
+    out = _metrics(np.array(rets_hist), np.array(curve), np.array(gross_log),
+                   np.array(net_log), carry_pnl_sum, cfg.name)
+    if return_series:
+        out["daily_returns"] = pd.Series(rets_hist, index=idx[1:], name=cfg.name)
+    return out
 
 
 def _metrics(rets: np.ndarray, curve: np.ndarray, gross: np.ndarray, net: np.ndarray,

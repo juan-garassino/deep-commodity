@@ -43,7 +43,9 @@ def fetch_binance(symbol: str, interval: str, start_ms: int, end_ms: int) -> lis
         r.raise_for_status()
         rows = r.json()
         if not rows:
-            break
+            # nothing in this window (e.g. before the listing date): try the next one
+            cursor += step
+            continue
         out.extend(rows)
         cursor = rows[-1][0] + INTERVAL_MS[interval]
         time.sleep(0.1)   # gentle on the public endpoint

@@ -41,6 +41,7 @@ def _journal(symbol, side, qty, status, result, reason, mode) -> None:
         "--broker", str(result.get("broker", "-")),
         "--order-id", str(result.get("order_id") or ""),
         "--fill-price", str(result.get("fill_price") or ""),
+        "--ref-price", str(result.get("ref_price") or ""),
         "--reason", reason,
     ]
     subprocess.run(cmd, check=False)
@@ -178,6 +179,9 @@ def execute(
         "ok": result.ok, "broker": result.broker, "mode": result.mode,
         "symbol": result.symbol, "side": result.side, "qty": result.qty,
         "fill_price": result.fill_price, "order_id": result.order_id,
+        # The broker quote the order was sized from: the entry-price fallback when a
+        # market order is acknowledged before it reports a fill.
+        "ref_price": ref,
         "error": result.error,
     }
     print(json.dumps(payload, indent=2))
