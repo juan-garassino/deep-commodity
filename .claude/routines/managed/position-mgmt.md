@@ -20,6 +20,7 @@ Fires twice daily (13:00 and 21:00 UTC) between the decision routines. Reconcile
 ## Reconcile
 
 6. **Enumerate open positions**: parse TRADE-LOG.md for `filled buy` entries that don't have a corresponding `filled sell`. Output a list of `{symbol, asset_class, qty, entry_price, entry_date, thesis_bucket, thesis_theme}`.
+   - entry_price = the entry's `fill_price`; if that is `-`, use its `ref_price` (the broker quote the order was sized from).
    - bucket = "anchor" / "theme=<name>" / "gem=<symbol>" — parse from the order's `--reason` field
    - If no open positions → journal "no open positions" and exit clean.
 

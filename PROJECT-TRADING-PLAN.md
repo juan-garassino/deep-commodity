@@ -29,6 +29,8 @@ Operate an agentic trader where Claude Code itself is the agent — driven by sc
 - **Phase 9 — ensemble & routing.** `tools/forecast.py` becomes a router that can call any specialist, the fused model, or an explicit ensemble (mean / weighted / stacking). Strategy file picks per-symbol which forecaster to trust. Specialists remain first-class — agent may consult `--model price-transformer` directly when the order book is stale or news is sparse.
 - **Phase 11 — macro-contextual forecaster (crypto-first).** A shared global-macro encoder (M2, net liquidity, DXY, total-crypto-cap) conditions per-asset price encoders → multi-horizon (weekly+daily) direction, trained jointly over BTC/ETH/SOL (`--model contextual`). Leakage-safe (publication-lag alignment + train-only norm). Ships in **shadow** with a Telegram regime alert; promoted to a live forecast input only after the walk-forward eval (`tools/eval_contextual.py`) beats the rule-based baseline (≥5% acc lift + non-negative PnL edge). Trains/infers off-box; equities + serving = v2.
 
+- **Phase 12 — learned portfolio blend (shadow).** A softmax-linear policy allocates weekly across the named risk portfolios (`portfolios.yaml`) plus cash, trained on what each would have earned after costs (`deepCommodity/portfolio/blend_policy.py`). Gate (`tools/eval_blend_policy.py`): out-of-sample Sharpe above the best fixed portfolio by 0.2, a higher return in at least 60% of walk-forward blocks, and no deeper drawdown than 1.25x. Stays in shadow regardless; NO-SHIP is the expected outcome on a few hundred weekly samples.
+
 ## Modeling architecture (Phases 5–9 at a glance)
 
 ```

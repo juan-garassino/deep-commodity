@@ -107,6 +107,7 @@ All news-text fetchers pass through `deepCommodity/guardrails/sanitize.sanitize_
 | `tools/fetch_funding.py` | Binance perp funding-rate history → `data/funding/<SYM>.csv` (carry sleeve) |
 | `tools/analyze_feature_combos.py` | regime-neutral greedy feature-combo search (which signals combine best, OOS) |
 | `tools/backtest_portfolios.py` | backtest the named risk portfolios (L/S + carry) → comparison report |
+| `tools/eval_blend_policy.py` | **shadow only** — walk-forward SHIP/NO-SHIP gate for a learned blend over the named portfolios (`portfolio/blend_policy.py`); writes `data/reports/blend_policy.json`, never touches a broker (exit 0 = SHIP, 1 = NO-SHIP) |
 
 ## Routines on claude.ai/code/routines (cloud cadence)
 
@@ -155,6 +156,7 @@ As of the live-readiness pass, the risk gates live in **`deepCommodity/guardrail
 7. Hidden gem buys require thesis ≥ 100 chars citing news. "high momentum" doesn't count.
 8. Opening/adding a position requires the `--allow-buy` flag (code-enforced). The position-mgmt routine never passes it, so it structurally **cannot open**.
 9. Auto-heal pip install for ccxt/alpaca-py is allowed; arbitrary pip install is denied.
+10. The learned blend policy (`portfolio/blend_policy.py`) is research output only. It has no path to `place_order.py`; its weights may inform a routine only after `eval_blend_policy.py` returns SHIP and a human merges that decision.
 
 ## Environment
 

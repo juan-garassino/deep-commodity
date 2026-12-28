@@ -40,6 +40,7 @@ def cmd_trade(args: argparse.Namespace) -> None:
         f"- broker: {args.broker}\n"
         f"- order_id: {args.order_id or '-'}\n"
         f"- fill_price: {args.fill_price or '-'}\n"
+        f"- ref_price: {args.ref_price or '-'}\n"
         f"- reason: {args.reason}\n"
     )
     header = f"{args.status.upper()} {args.side} {args.qty} {args.symbol}"
@@ -65,6 +66,8 @@ def main() -> None:
     t.add_argument("--broker", default="-")
     t.add_argument("--order-id", default="")
     t.add_argument("--fill-price", default="")
+    t.add_argument("--ref-price", default="",
+                   help="broker quote at submit time; entry-price fallback when no fill is reported")
     t.add_argument("--reason", default="")
     t.set_defaults(func=cmd_trade)
 

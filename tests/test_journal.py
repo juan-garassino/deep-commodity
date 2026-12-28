@@ -85,6 +85,27 @@ def test_trade_entry_includes_required_fields(tmp_path, monkeypatch):
         assert needle in text
 
 
+def test_trade_entry_records_the_reference_price(tmp_path, monkeypatch):
+    """A market order acknowledged before it fills still leaves an entry price to manage from."""
+    scratch = _scratch(tmp_path)
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("journal", JOURNAL)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    monkeypatch.setattr(mod, "TRADE_LOG", scratch / "TRADE-LOG.md")
+
+    sys.argv = ["journal", "trade", "--symbol", "AAPL", "--side", "buy", "--qty", "1",
+                "--status", "placed", "--ref-price", "187.25", "--reason", "anchor"]
+    mod.main()
+    text = (scratch / "TRADE-LOG.md").read_text()
+    assert "- fill_price: -" in text and "- ref_price: 187.25" in text
+
+    sys.argv = ["journal", "trade", "--symbol", "AAPL", "--side", "sell", "--qty", "1",
+                "--status", "filled", "--fill-price", "190", "--reason", "tp"]
+    mod.main()
+    assert "- ref_price: -" in (scratch / "TRADE-LOG.md").read_text()
+
+
 def test_invalid_status_rejected(tmp_path):
     res = _run(
         ["trade", "--symbol", "BTC", "--side", "buy", "--qty", "1",
